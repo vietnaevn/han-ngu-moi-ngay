@@ -413,7 +413,7 @@ function video(){
  }
  window.addEventListener('message',fromPlayer);
  const timer=setInterval(tick,180);
- stopFilm=()=>{closeStudy();window.removeEventListener("message",fromPlayer);endSpeech();clearInterval(timer);ctrl?.abort();generation++;yt?.destroy?.();stopFilm=()=>{}};
+ stopFilm=()=>{cueObserver?.disconnect();closeStudy();window.removeEventListener("message",fromPlayer);endSpeech();clearInterval(timer);ctrl?.abort();generation++;yt?.destroy?.();stopFilm=()=>{}};
  sync.onclick=()=>{run=!run;setTime(t);sync.textContent=run?'Ⅱ Dừng phụ đề':'▶ Chạy phụ đề'};
  repeat.onclick=()=>{loop=!loop;repeat.classList.toggle('on',loop)};
  async function translate(){
@@ -438,11 +438,29 @@ function video(){
   if(id===generation)button.disabled=false
  }
  el('translate').onclick=translate;
+ let cueObserver;
  function show(data){
   rows=data;idx=-1;
   tools.querySelectorAll('button:not(#review)').forEach(b=>b.disabled=!rows.length);
-  list.innerHTML=rows.map((x,i)=>`<button class="filmCue"><small>${stamp(x.a)}</small><div lang="zh-CN">${rubyLine(x.h)}</div><p>${esc(x.v)||'Đang dịch…'}</p></button>`).join('');
-  Array.from(list.children).forEach((b,i)=>b.onclick=()=>seek(i));
+  cueObserver?.disconnect();
+  list.innerHTML=rows.map((x,i)=>`<button class="filmCue"><small>${stamp(x.a)}</small><div lang="zh-CN">${i < 24 ? rubyLine(x.h) : esc(x.h)}</div><p>${esc(x.v)||'Đang dịch…'}</p></button>`).join('');
+  if(window.IntersectionObserver){
+   cueObserver=new IntersectionObserver(entries=>{
+    for(const entry of entries){
+     if(!entry.isIntersecting)continue;
+     const button=entry.target;
+     cueObserver.unobserve(button);
+     button.querySelector('[lang]').innerHTML=rubyLine(rows[Number(button.dataset.row)].h);
+    }
+   },{root:list,rootMargin:'400px'})
+  }
+  Array.from(list.children).forEach((button,i)=>{
+   button.onclick=()=>seek(i);
+   if(i<24)return;
+   button.dataset.row=i;
+   if(cueObserver)cueObserver.observe(button);
+   else button.querySelector('[lang]').innerHTML=rubyLine(rows[i].h);
+  });
   msg.textContent=rows.length?rows.length+' câu · '+(src?.yt?'Chạm câu để tua video.':'Bấm chạy phụ đề khi video bắt đầu. Chạm câu để chỉnh lại giờ phụ đề.'):'Không lấy được phụ đề tiếng Trung công khai. Bạn có thể nhập SRT hoặc VTT bên dưới.';
   if(rows.length)list.after(el('importer'));else msg.after(el('importer'));
   el('importer').open=!rows.length;save();tick();translate()
