@@ -154,6 +154,7 @@ function video(){
  stopFilm();
  main.innerHTML=`<section id="cinema"><h2>Học qua video</h2>
  <form class="write-input"><input id="videoUrl" aria-label="Link video" placeholder="YouTube, Bilibili, Douyin"><button class="pill on" id="loadVideo">Mở video</button></form>
+ <details id="myVideoShelf"><summary>Thư viện video của tôi</summary><div id="videoShelfList"></div><small id="shelfStatus">Video và phụ đề được lưu trên trình duyệt này.</small></details>
  <button class="pill" id="demo">Thử phụ đề mẫu · 12 giây</button><div id="screen"><div id="player"></div><div id="transport" hidden><button class="pill" id="sync">▶ Chạy phụ đề</button><span id="clock">0:00</span><button class="pill" id="repeat">Lặp câu</button></div></div>
  <a id="douyinLink" hidden target="_blank" rel="noopener noreferrer">Mở video gốc trên Douyin ↗</a><div id="filmMsg" role="status"></div>
  <div id="ccStatus" role="status"></div>
@@ -233,7 +234,45 @@ function video(){
    finally{button.disabled=false}
   }
  };
- function save(){if(src&&rows.length&&!autoMode&&!liveMode&&panel.hidden)try{localStorage.setItem('subs-'+src.key,JSON.stringify(rows))}catch{}}
+ const shelfList=el('videoShelfList'), shelfStatus=el('shelfStatus');
+ function storageProblem(){shelfStatus.textContent='Trình duyệt chưa lưu được dữ liệu. Hãy kiểm tra dung lượng trống.'}
+ async function refreshShelf(){
+  try{
+   const entries=(await videoShelf.list()).sort((a,b)=>b.opened-a.opened);
+   shelfList.replaceChildren();
+   if(!entries.length)shelfList.textContent='Chưa có video. Dán link YouTube để thêm vào thư viện.';
+   for(const entry of entries){
+    const button=document.createElement('button');
+    button.className='row';button.textContent=entry.title || 'YouTube · '+entry.id;
+    button.onclick=()=>{
+     el('myVideoShelf').open=false;
+     el('videoUrl').value='https://youtu.be/'+entry.id;
+     el('loadVideo').click()
+    };
+    shelfList.append(button)
+   }
+  }catch{storageProblem()}
+ }
+ refreshShelf();
+ async function rememberVideo(id,signal){
+  try{
+   const entry=(await videoShelf.list()).find(v=>v.id===id)||{id};
+   entry.opened=Date.now();
+   await videoShelf.remember(entry);await refreshShelf();
+   if(entry.title||signal.aborted)return;
+   const r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://youtu.be/'+id),{signal});
+   if(r.ok){
+    entry.title=(await r.json()).title;
+    if(!signal.aborted){await videoShelf.remember(entry);await refreshShelf()}
+   }
+  }catch{}
+ }
+ function save(){
+  if(src?.yt && rows.length){
+   videoShelf.save(src.id,rows).catch(storageProblem);
+   return
+  }
+  if(src&&rows.length&&!autoMode&&!liveMode&&panel.hidden)try{localStorage.setItem('subs-'+src.key,JSON.stringify(rows))}catch{}}
  function setTime(x){t=x;anchor=performance.now()-t*1000}
  function select(i){
   if(i===idx)return;
@@ -493,8 +532,12 @@ function video(){
   el('translate').disabled=false;el('subText').value='';el('subFile').value='';
   try{
    const s=await sourceOf(el('videoUrl').value,signal);if(signal.aborted)return;
-   src=s;embed(s);el('douyinLink').hidden=!s.dy;
+   src=s;if(s.yt)rememberVideo(s.id,signal);embed(s);el('douyinLink').hidden=!s.dy;
    let cached;try{cached=JSON.parse(localStorage.getItem('subs-'+s.key))}catch{}
+   if(s.yt){
+    try{cached=await videoShelf.read(s.id)||cached}catch{storageProblem()}
+    if(signal.aborted)return
+   }
    if(cached?.length){show(cached);return}
    const data=await loadSubs(s,signal).catch(()=>[]);
    if(!signal.aborted&&!rows.length&&panel.hidden){
