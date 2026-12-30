@@ -136,7 +136,7 @@ function video(){
  <div id="speechBox" hidden><div id="asrStatus" role="status"></div>
  <button id="endSpeech" class="pill" hidden>Dừng nhận dạng</button>
  <details id="speechChoices"><summary>Chọn nguồn âm thanh khác</summary><button class="pill on" id="tabAudio">Chia sẻ tiếng thẻ</button><button class="pill" id="micAudio">Nghe qua mic</button><button class="pill" id="retryAudio">Thử lại từ link</button>
- <small>Chỉ dùng mic khi bạn muốn thu cả tiếng xung quanh. Cloud xử lý tiếng từ link công khai. Tiếng mic và thẻ được nhận dạng trên máy. Chữ nhận dạng được gửi đến Google Dịch.</small></details></div>
+ <small>Chỉ dùng mic khi bạn muốn thu cả tiếng xung quanh. Tiếng mic và thẻ được nhận dạng trên máy. Chữ nhận dạng được gửi đến Google Dịch.</small></details></div>
  <details id="importer"><summary>Nhập phụ đề hoặc thêm câu</summary><p>Chọn SRT, VTT, JSON hoặc dán phụ đề có thời gian. Câu thiếu nghĩa sẽ được gửi đến Google Dịch.</p>
  <input type="file" id="subFile" accept=".srt,.vtt,.json,.xml,.txt"><textarea id="subText" rows="4" placeholder="00:00:01,000 --> 00:00:04,000&#10;你回来了。&#10;Bạn về rồi."></textarea>
  <button class="btn" id="applySubs">Dùng phụ đề</button><input id="han" placeholder="Chữ Hán"><input id="vn" placeholder="Nghĩa tiếng Việt (có thể bỏ trống)"><button class="btn alt" id="add">Thêm câu tại thời điểm hiện tại</button></details>
@@ -284,7 +284,7 @@ function video(){
  async function autoSpeech(){
   if(usingCC)return;
   if(location.hostname.endsWith('.github.io')){
-   panel.hidden=false;choices.hidden=false;
+   panel.hidden=false;choices.hidden=false;el("importer").open=true;
    report('Chưa đọc được phụ đề công khai. Chọn SRT, VTT hoặc dán các câu có mốc thời gian để hiện pinyin và nghĩa tiếng Việt.');
    msg.textContent='';return
   }
@@ -334,7 +334,7 @@ function video(){
   catch(e){if(!signal.aborted){endSpeech();choices.open=true;report(e.message==='noaudio'?'Bạn cần bật chia sẻ âm thanh của thẻ.':'Không nghe được âm thanh. Hãy kiểm tra quyền và thử lại.')}}
  }
  el('tabAudio').onclick=()=>live('tab');el('micAudio').onclick=()=>live('mic');
- el('endSpeech').onclick=stopListening;el('retryAudio').onclick=autoSpeech;
+ el('endSpeech').onclick=stopListening;el('retryAudio').onclick=()=>el('loadVideo').click();
  let visibleLine,visibleTime=-5,usingCC=false;
  function fromPlayer(event){
   const m=event.data,frame=el('player')?.querySelector('iframe');
