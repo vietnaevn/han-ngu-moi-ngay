@@ -1,0 +1,21 @@
+name: Check Chinese video transcript
+on:
+  workflow_dispatch:
+    inputs:
+      video:
+        description: YouTube video ID
+        required: true
+        default: 5BqFX8DJnPk
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check timed Chinese dialogue
+        env:
+          SUPADATA_API_KEY: ${{ secrets.SUPADATA_API_KEY }}
+          VIDEO: ${{ inputs.video }}
+        run: python3 scripts/check_transcript.py
