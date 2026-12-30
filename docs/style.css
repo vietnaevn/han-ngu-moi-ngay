@@ -64,3 +64,5 @@ nav span{font-size:12px}.word{flex-wrap:wrap}.word>div{min-width:0;flex:1;overfl
 #library{background:transparent;padding:12px 0 0;margin:0;color:#326f5e;font-size:14px}
 #library summary{cursor:pointer}
 @media(max-width:670px){.shelf .pillrow{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.shelf .pillrow button{padding:9px 4px;min-height:40px;font-size:14px}}
+
+#practice{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}#practice button{font-size:14px;padding:9px}#practice button:disabled{opacity:.5}#study article{padding:14px;background:#edf7f2;border-radius:15px;margin:10px 0}#study [lang=zh]{font-size:26px;line-height:2.2}#study audio{max-width:100%;vertical-align:middle}#captions[hidden]{display:none}

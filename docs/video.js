@@ -140,11 +140,75 @@ function video(){
  <details id="importer"><summary>Nhập phụ đề hoặc thêm câu</summary><p>Chọn SRT, VTT, JSON hoặc dán phụ đề có thời gian. Câu thiếu nghĩa sẽ được gửi đến Google Dịch.</p>
  <input type="file" id="subFile" accept=".srt,.vtt,.json,.xml,.txt"><textarea id="subText" rows="4" placeholder="00:00:01,000 --> 00:00:04,000&#10;你回来了。&#10;Bạn về rồi."></textarea>
  <button class="btn" id="applySubs">Dùng phụ đề</button><input id="han" placeholder="Chữ Hán"><input id="vn" placeholder="Nghĩa tiếng Việt (có thể bỏ trống)"><button class="btn alt" id="add">Thêm câu tại thời điểm hiện tại</button></details>
- <div class="filmTabs"><b>Phụ đề</b><button class="pill" id="translate">Dịch lại câu thiếu</button></div><div id="captions"></div>
+ <div class="filmTabs"><b>Phụ đề</b><button class="pill" id="translate">Dịch lại câu thiếu</button></div><div id="practice"><button class="pill" id="dict" disabled>Chép chính tả</button><button class="pill" id="shadow" disabled>Shadowing</button><button class="pill" id="keep" disabled>Lưu câu</button><button class="pill" id="review">Đã lưu</button></div><div id="study"></div><div id="captions"></div>
  <small>Câu chưa có nghĩa được dịch tự động qua Google Dịch. Bản dịch và pinyin có thể sai theo ngữ cảnh.</small></section>`;
  let rows=[],src,ctrl,yt,idx=-1,loop=false,t=0,anchor=0,run=false,generation=0;
  const stamp=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
  const msg=el('filmMsg'),list=el('captions'),sync=el('sync'),repeat=el('repeat');
+ const study=el('study'), tools=el('practice');
+ let recorder,stream,clip,attempt=0;
+ function closeStudy(){
+  attempt++;
+  if(recorder?.state==='recording')recorder.stop();
+  stream?.getTracks().forEach(track=>track.stop());
+  if(clip)URL.revokeObjectURL(clip);
+  study.replaceChildren();list.hidden=false;
+ }
+ function saved(){return JSON.parse(localStorage.getItem('hanngu.saved')||'[]')}
+ function openReview(){
+  closeStudy();
+  const all=saved();
+  study.innerHTML='<button class="pill" id="dismiss">Đóng</button>'+(all.length?all.map(x=>'<article><div lang="zh">'+rubyLine(x.h)+'</div><p>'+esc(x.v)+'</p><button class="pill">Nghe</button> <button class="pill">Xóa</button></article>').join(''):' Chưa lưu câu nào.');
+  el('dismiss').onclick=closeStudy;
+  study.querySelectorAll('article').forEach((a,i)=>{
+   const [play,remove]=a.querySelectorAll('button');
+   play.onclick=()=>speak(all[i].h);
+   remove.onclick=()=>{all.splice(i,1);localStorage.setItem('hanngu.saved',JSON.stringify(all));openReview()}
+  })
+ }
+ tools.onclick=e=>{
+  const mode=e.target.id;
+  if(mode==='review')return openReview();
+  if(!rows.length||mode==='practice')return;
+  const x=rows[idx>=0?idx:Math.max(0,rows.filter(r=>r.a<=t).length-1)];
+  if(mode==='keep'){
+   try{localStorage.setItem('hanngu.saved',JSON.stringify([{h:x.h,v:x.v||''},...saved().filter(y=>y.h!==x.h)]));openReview()}
+   catch{msg.textContent='Không thể lưu câu. Kiểm tra dung lượng trình duyệt.'}
+   return
+  }
+  closeStudy();yt?.pauseVideo?.();if(run)sync.click();
+  const dict=mode==='dict';
+  list.hidden=dict;
+  study.innerHTML='<button class="pill" id="model">▶ Nghe mẫu</button> <button class="pill" id="dismiss">Đóng</button><article>'+(dict?'<input placeholder="Gõ câu tiếng Trung" id="typed"><button class="pill" id="checkText">Kiểm tra</button><p id="answer"></p>':'<div lang="zh">'+rubyLine(x.h)+'</div><p>'+esc(x.v)+'</p><button class="pill" id="imitate">Ghi âm</button><audio controls hidden></audio>')+'</article>';
+  el('dismiss').onclick=closeStudy;el('model').onclick=()=>speak(x.h);
+  if(dict){
+   const clean=s=>s.replace(/[\s\p{P}]/gu,'');
+   el('checkText').onclick=()=>el('answer').textContent=(clean(el('typed').value)===clean(x.h)?'Chính xác! ':'Câu mẫu là ')+x.h+' '+(x.v||'');
+   el('typed').focus();speak(x.h);return
+  }
+  const button=el('imitate'),audio=study.querySelector('audio');
+  button.onclick=async()=>{
+   if(recorder?.state==='recording'){recorder.stop();return}
+   button.disabled=true;
+   const id=++attempt;
+   try{
+    const mic=await navigator.mediaDevices.getUserMedia({audio:true});
+    if(id!==attempt){mic.getTracks().forEach(track=>track.stop());return}
+    stream=mic;
+    const rec=recorder=new MediaRecorder(mic),parts=[];
+    rec.ondataavailable=e=>parts.push(e.data);
+    rec.onstop=()=>{
+     mic.getTracks().forEach(track=>track.stop());if(id!==attempt)return;
+     if(clip)URL.revokeObjectURL(clip);
+     audio.src=clip=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));
+     audio.hidden=false;button.textContent='Ghi lại'
+    };
+    rec.start();button.textContent='Dừng ghi';
+    setTimeout(()=>{if(rec.state==='recording')rec.stop()},60000)
+   }catch{if(id===attempt){stream?.getTracks().forEach(track=>track.stop());button.textContent='Kiểm tra quyền micro và thử lại'}}
+   finally{button.disabled=false}
+  }
+ };
  function save(){if(src&&rows.length&&!autoMode&&!liveMode&&panel.hidden)try{localStorage.setItem('subs-'+src.key,JSON.stringify(rows))}catch{}}
  function setTime(x){t=x;anchor=performance.now()-t*1000}
  function select(i){
@@ -325,7 +389,7 @@ function video(){
  }
  window.addEventListener('message',fromPlayer);
  const timer=setInterval(tick,180);
- stopFilm=()=>{window.removeEventListener("message",fromPlayer);endSpeech();clearInterval(timer);ctrl?.abort();generation++;yt?.destroy?.();stopFilm=()=>{}};
+ stopFilm=()=>{closeStudy();window.removeEventListener("message",fromPlayer);endSpeech();clearInterval(timer);ctrl?.abort();generation++;yt?.destroy?.();stopFilm=()=>{}};
  sync.onclick=()=>{run=!run;setTime(t);sync.textContent=run?'Ⅱ Dừng phụ đề':'▶ Chạy phụ đề'};
  repeat.onclick=()=>{loop=!loop;repeat.classList.toggle('on',loop)};
  async function translate(){
@@ -352,6 +416,7 @@ function video(){
  el('translate').onclick=translate;
  function show(data){
   rows=data;idx=-1;
+  tools.querySelectorAll('button:not(#review)').forEach(b=>b.disabled=!rows.length);
   list.innerHTML=rows.map((x,i)=>`<button class="filmCue"><small>${stamp(x.a)}</small><div lang="zh-CN">${rubyLine(x.h)}</div><p>${esc(x.v)||'Đang dịch…'}</p></button>`).join('');
   Array.from(list.children).forEach((b,i)=>b.onclick=()=>seek(i));
   msg.textContent=rows.length?rows.length+' câu · '+(src?.yt?'Chạm câu để tua video.':'Bấm chạy phụ đề khi video bắt đầu. Chạm câu để chỉnh lại giờ phụ đề.'):'Không lấy được phụ đề tiếng Trung công khai. Bạn có thể nhập SRT hoặc VTT bên dưới.';
@@ -379,7 +444,7 @@ function video(){
   }
  };
  el('cinema').querySelector('form').onsubmit=async e=>{
-  e.preventDefault();el('ccStatus').textContent='';visibleLine=null;visibleTime=-5;usingCC=false;endSpeech();panel.hidden=true;el('douyinLink').hidden=true;el('importer').open=false;el('demo').hidden=true;ctrl?.abort();ctrl=new AbortController();
+  e.preventDefault();closeStudy();rows=[];el('ccStatus').textContent='';visibleLine=null;visibleTime=-5;usingCC=false;endSpeech();panel.hidden=true;el('douyinLink').hidden=true;el('importer').open=false;el('demo').hidden=true;ctrl?.abort();ctrl=new AbortController();
   const {signal}=ctrl;generation++;run=false;loop=false;idx=-1;setTime(0);
   yt?.destroy?.();yt=null;src=null;rows=[];list.replaceChildren();el('player').replaceChildren();el('transport').hidden=true;
   repeat.classList.remove('on');sync.textContent='▶ Chạy phụ đề';msg.textContent='Đang tìm phụ đề tiếng Trung…';
@@ -414,7 +479,7 @@ function video(){
    const data=parseSubs(file?await file.text():el('subText').value);
    if(src!==s||!msg.isConnected)return;
    if(!data.length)throw Error();
-   endSpeech();el('ccStatus').textContent='';panel.hidden=true;el('transport').hidden=false;show(data)
+   closeStudy();endSpeech();el('ccStatus').textContent='';panel.hidden=true;el('transport').hidden=false;show(data)
   }catch{msg.textContent='Cần phụ đề có mốc giờ và chữ Hán.'}
  };
  el('add').onclick=()=>{
