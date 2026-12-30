@@ -1,0 +1,4 @@
+name = "han-ngu-phu-de"
+main = "index.mjs"
+compatibility_date = "2025-03-01"
+workers_dev = true

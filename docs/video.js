@@ -56,9 +56,33 @@ async function sourceOf(s,signal){
  }
  throw Error('link')
 }
+async function hostedTranscript(video, signal){
+ const endpoint = document.querySelector('meta[name="transcript-service"]')?.content;
+ if(!endpoint)return [];
+ const url = new URL(endpoint);
+ url.searchParams.set('v', video);
+ for(let attempt=0;attempt<120;attempt++){
+  signal.throwIfAborted();
+  const response=await fetch(url,{signal,credentials:'omit'});
+  if(!response.ok)return [];
+  const data=await response.json();
+  if(response.status!==202)return parseSubs(JSON.stringify(data));
+  if(!data.job)return [];
+  url.searchParams.set('job',data.job);
+  await new Promise(resolve=>setTimeout(resolve,2500));
+ }
+ return []
+}
 async function loadSubs(src,signal){
  if(src.dy)return [];
  if(src.yt){
+  try{
+   const saved = await fetch('captions/'+encodeURIComponent(src.id)+'.json',{signal});
+   if(saved.ok){
+    const rows=parseSubs(await saved.text());
+    if(rows.length)return rows;
+   }
+  }catch{if(signal.aborted)return []}
   const tracks=await platformRows(src,signal).catch(()=>[]);
   if(tracks.length||signal.aborted)return tracks;
   if(!location.hostname.endsWith('.github.io'))try{
@@ -76,7 +100,7 @@ async function loadSubs(src,signal){
     if(data.length)return data
    }catch{if(signal.aborted)return []}
   }
-  return []
+  return hostedTranscript(src.id,signal)
  }
  return platformRows(src,signal)
 }
