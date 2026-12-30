@@ -1,6 +1,7 @@
 """Check live transcript availability without publishing a video's dialogue."""
 import json
 import os
+from pathlib import Path
 import re
 import time
 from urllib.error import HTTPError
@@ -28,6 +29,13 @@ for attempt in range(100):
     if isinstance(chunks, list):
         count = sum(isinstance(c.get("offset"), (int, float)) and
                     bool(re.search(r"[一-鿿]", c.get("text", ""))) for c in chunks)
+        if count:
+            rows = [{"from": c["offset"] / 1000,
+                     "to": (c["offset"] + (c.get("duration") or 0)) / 1000,
+                     "content": c["text"]} for c in chunks
+                    if isinstance(c.get("offset"), (int, float)) and
+                    re.search(r"[一-鿿]", c.get("text", ""))]
+            Path("timed-dialogue.json").write_text(json.dumps(rows, ensure_ascii=False))
         print(f"Timed Chinese segments: {count} / {len(chunks)}")
         raise SystemExit(0 if count else 1)
     if data.get("jobId"):

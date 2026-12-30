@@ -19,3 +19,8 @@ jobs:
           SUPADATA_API_KEY: ${{ secrets.SUPADATA_API_KEY }}
           VIDEO: ${{ inputs.video }}
         run: python3 scripts/check_transcript.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: timed-dialogue
+          path: timed-dialogue.json
+          retention-days: 1
