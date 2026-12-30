@@ -1,0 +1,3 @@
+Vosk Browser 0.0.8 by C. O’Reilly and contributors · https://github.com/ccoreilly/vosk-browser
+Vosk API and vosk-model-small-cn-0.22 by Alpha Cephei · https://alphacephei.com/vosk/models
+Model repackaged as tar.gz. Both distributed under Apache License 2.0.

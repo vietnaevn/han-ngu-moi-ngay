@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 300">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#c2ddc9"/><stop offset=".67" stop-color="#f9ebce"/></linearGradient>
+<linearGradient id="mist"><stop stop-color="#153f36"/><stop offset=".52" stop-color="#153f36" stop-opacity="0"/></linearGradient>
+<linearGradient id="rock" x2=".2" y2="1"><stop stop-color="#508477"/><stop offset="1" stop-color="#cfe0c6"/></linearGradient>
+<g id="floor"><path fill="#264b41" d="M-32 3V-18H32V3M-55-23Q-42-12-17-27L0-40 17-27Q42-12 55-23L46-12H-46Z"/><path fill="#f3cd90" d="M-25-14h7v11h-7zM-12-14h7v11h-7zM5-14h7v11H5zM18-14h7v11h-7z"/></g>
+<g id="pine" fill="#143f38"><path d="M-1 0L1-74 3 0"/><path d="M0-80L-10-60-4-61-17-45-6-48-23-30-10-34-29-15 0-23 25-17 11-36 22-31 7-48 15-45 4-63 9-59Z"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h600v300H0z"/><circle cx="392" cy="92" r="53" fill="#ed9569"/>
+<path fill="#9ab7a2" d="M0 170L220 102 259 119 309 80 343 138 374 124 410 155 470 117 520 139 600 87V300H0Z"/>
+<path fill="url(#rock)" d="M0 143L167 77 259 140 282 123 315 152 379 188 425 162 451 167 528 116 600 61V280H0Z"/>
+<path stroke="#f8edcc" stroke-linecap="round" opacity=".74" fill="none" d="M312 174h102m-32 5h57m56-77h46m-191 99h110m-26 5h36"/>
+<path fill="#396658" d="M170 229L261 157 345 212 398 222 461 192 533 176 600 108V300H170Z"/>
+<path fill="#203f35" d="M485 204v-42h55v44zm23-123 5-43 4 43z"/>
+<use href="#floor" transform="translate(513 168)"/><use href="#floor" transform="translate(513 136) scale(.85)"/><use href="#floor" transform="translate(513 108) scale(.72)"/><use href="#floor" transform="translate(513 84) scale(.58)"/>
+<use href="#pine" transform="translate(569 209) scale(.85)"/><use href="#pine" transform="translate(591 207) scale(1.5)"/><use href="#pine" transform="translate(454 223) scale(.69)"/>
+<path fill="#153f36" d="M0 141Q166 103 274 200L335 228 375 235 422 218 493 185 552 197 600 161V300H0Z"/>
+<path fill="none" stroke="#21493d" stroke-width="2" d="M313 57q7-2 12 5 4-9 13-9m-12-11q5-2 9 3 3-6 8-7m-45 35q5-2 9 3 3-6 8-7"/>
+<path fill="url(#mist)" d="M0 0h600v300H0z"/>
+</svg>
